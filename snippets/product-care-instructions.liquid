@@ -1,0 +1,213 @@
+{% comment %}
+  Snippet: product-care-instructions
+  Purpose: Renders a collapsible "Care Instructions" accordion on the product page,
+           pulling content from the custom.care_instructions metafield.
+
+  Usage:
+    {% render 'product-care-instructions', product: product %}
+
+  Metafield expected:
+    Namespace: custom
+    Key: care_instructions
+    Type: multi_line_text_field
+
+  Behavior:
+    - Returns nothing if the metafield doesn't exist (no errors thrown)
+    - Returns nothing if the metafield exists but is empty/whitespace
+    - Renders a styled accordion when valid content is present
+    - Multi-line text preserves line breaks via newline_to_br
+{% endcomment %}
+
+{%- liquid
+  # Safely access the metafield — Liquid handles missing metafields gracefully,
+  # but we strip whitespace to catch fields that contain only spaces/newlines.
+  assign care_text = product.metafields.custom.care_instructions | default: ''
+  assign care_text_trimmed = care_text | strip
+
+  # Unique ID per product to avoid accordion ID collisions if multiple
+  # care blocks render on a page (e.g., quick-view + main product).
+  assign accordion_id = 'care-instructions-' | append: product.id
+-%}
+
+{% stylesheet %}
+  .product-care-instructions {
+    width: 100%;
+    margin: 1.25rem 0;
+    font-family: inherit;
+  }
+
+  .product-care-instructions__accordion {
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    background-color: transparent;
+  }
+
+  .product-care-instructions__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 0.25rem;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: opacity 0.2s ease;
+  }
+
+  /* Remove default disclosure marker across browsers */
+  .product-care-instructions__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .product-care-instructions__summary::marker {
+    display: none;
+  }
+
+  .product-care-instructions__summary:hover {
+    opacity: 0.75;
+  }
+
+  .product-care-instructions__summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  .product-care-instructions__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: inherit;
+  }
+
+  .product-care-instructions__icon {
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  .product-care-instructions__chevron {
+    flex-shrink: 0;
+    transition: transform 0.25s ease;
+  }
+
+  .product-care-instructions__accordion[open] .product-care-instructions__chevron {
+    transform: rotate(180deg);
+  }
+
+  .product-care-instructions__content {
+    padding: 0.25rem 0.25rem 1.25rem;
+    animation: care-instructions-fade-in 0.25s ease;
+  }
+
+  .product-care-instructions__text {
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: inherit;
+    opacity: 0.85;
+    white-space: normal;
+  }
+
+  /* Preserve line breaks from the multi-line metafield */
+  .product-care-instructions__text br {
+    display: block;
+    content: '';
+    margin-top: 0.4rem;
+  }
+
+  @keyframes care-instructions-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .product-care-instructions__chevron,
+    .product-care-instructions__content {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .product-care-instructions__summary {
+      padding: 0.875rem 0.25rem;
+    }
+
+    .product-care-instructions__title {
+      font-size: 0.875rem;
+    }
+
+    .product-care-instructions__text {
+      font-size: 0.8125rem;
+    }
+  }
+{% endstylesheet %}
+
+{%- if care_text_trimmed != blank -%}
+  <div class="product-care-instructions" data-care-block>
+    <details
+      id="{{ accordion_id }}"
+      class="product-care-instructions__accordion"
+    >
+      <summary
+        class="product-care-instructions__summary"
+        aria-controls="{{ accordion_id }}-content"
+      >
+        <span class="product-care-instructions__title">
+          <svg
+            class="product-care-instructions__icon"
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M3 6h18l-2 4H5L3 6z" />
+            <path d="M5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9" />
+            <path d="M9 14h6" />
+          </svg>
+          Care Instructions
+        </span>
+        <svg
+          class="product-care-instructions__chevron"
+          xmlns="http://www.w3.org/2000/svg"
+          width="12"
+          height="12"
+          viewBox="0 0 12 12"
+          fill="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M2 4L6 8L10 4"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </summary>
+      <div
+        id="{{ accordion_id }}-content"
+        class="product-care-instructions__content"
+      >
+        <div class="product-care-instructions__text">
+          {{ care_text_trimmed | newline_to_br }}
+        </div>
+      </div>
+    </details>
+  </div>
+{%- endif -%}

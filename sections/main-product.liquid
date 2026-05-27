@@ -676,6 +676,7 @@
                 {% render 'icon-with-text', block: block %}
             {%- endcase -%}
           {%- endfor -%}
+          {% render 'product-care-instructions', product: product %}
           <a href="{{ product.url }}" class="link product__view-details animate-arrow">
             {{ 'products.product.view_full_details' | t }}
             {{- 'icon-arrow.svg' | inline_asset_content -}}
@@ -735,6 +736,8 @@
     <script type="application/ld+json">
       {{ product | structured_data }}
     </script>
+
+    {% render 'sticky-add-to-cart', product: product, section_id: section.id %}
   </div>
 </product-info>
 

@@ -1,0 +1,184 @@
+{% comment %}
+  Snippet: sticky-add-to-cart
+  Purpose: Mobile-only sticky bar pinned to the bottom of the viewport that
+           shows the product image, title, price, and an add-to-cart button.
+           It reveals itself only after the main add-to-cart button scrolls
+           out of view, and proxies its click to the real product form button.
+
+  Accepts:
+    - product:    {Object} the product object
+    - section_id: {String} the id of the main-product section (used to locate
+                  #ProductSubmitButton-<id> and #price-<id>)
+
+  Usage:
+    {% render 'sticky-add-to-cart', product: product, section_id: section.id %}
+
+  Behavior:
+    - Hidden on screens >= 750px (desktop) — mobile only
+    - Hidden until the main CTA leaves the viewport (handled in JS)
+    - Renders nothing if there is no product
+{% endcomment %}
+
+{%- if product != blank -%}
+  <sticky-add-to-cart
+    class="sticky-atc"
+    data-section-id="{{ section_id }}"
+    role="region"
+    aria-label="{{ 'products.product.add_to_cart' | t }}"
+  >
+    <div class="sticky-atc__inner">
+      {%- if product.featured_image -%}
+        <div class="sticky-atc__media">
+          {{
+            product.featured_image
+            | image_url: width: 100
+            | image_tag:
+              loading: 'lazy',
+              width: 48,
+              height: 48,
+              class: 'sticky-atc__image',
+              alt: product.featured_image.alt
+          }}
+        </div>
+      {%- endif -%}
+
+      <div class="sticky-atc__details">
+        <span class="sticky-atc__title">{{ product.title | escape }}</span>
+        <span class="sticky-atc__price" data-sticky-price>
+          {%- render 'price', product: product, use_variant: true, show_badges: false -%}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        class="sticky-atc__button button button--primary"
+        data-sticky-add
+        {% if product.selected_or_first_available_variant.available == false %}
+          disabled
+        {% endif %}
+      >
+        <span data-sticky-label>{{ 'products.product.add_to_cart' | t }}</span>
+      </button>
+    </div>
+  </sticky-add-to-cart>
+
+  <script src="{{ 'sticky-add-to-cart.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
+{% stylesheet %}
+    .sticky-atc {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      display: none;
+      background-color: rgb(var(--color-background));
+      border-top: 1px solid rgba(var(--color-foreground), 0.1);
+      box-shadow: 0 -2px 12px rgba(var(--color-foreground), 0.08);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+      will-change: transform;
+    }
+
+    .sticky-atc.is-visible {
+      transform: translateY(0);
+    }
+
+    .sticky-atc__inner {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.625rem 1rem;
+    }
+
+    .sticky-atc__media {
+      flex-shrink: 0;
+      width: 48px;
+      height: 48px;
+      border-radius: var(--media-radius, 4px);
+      overflow: hidden;
+    }
+
+    .sticky-atc__image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .sticky-atc__details {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+    }
+
+    .sticky-atc__title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sticky-atc__price {
+      font-size: 0.8125rem;
+      line-height: 1.2;
+      color: rgb(var(--color-foreground));
+    }
+
+    /* Keep the cloned price on a single line and let Dawn's own price CSS
+       decide which of regular/sale shows — never force both visible. */
+    .sticky-atc__price .price {
+      display: block;
+      margin: 0;
+      font-size: 0.8125rem;
+      white-space: nowrap;
+    }
+
+    .sticky-atc__price .price .price-item {
+      font-size: inherit;
+    }
+
+    /* Strip badges, availability and unit price — they don't belong in the bar. */
+    .sticky-atc__price .price__badge-sale,
+    .sticky-atc__price .price__badge-sold-out,
+    .sticky-atc__price .price__availability,
+    .sticky-atc__price .unit-price {
+      display: none;
+    }
+
+    .sticky-atc__button {
+      flex-shrink: 0;
+      width: auto;
+      min-width: 7rem;
+      min-height: 0;
+      margin: 0;
+      padding: 0.875rem 1.25rem;
+      font-size: 0.875rem;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    @media screen and (min-width: 750px) {
+      .sticky-atc {
+        display: none !important;
+      }
+    }
+
+    @media screen and (max-width: 749px) {
+      .sticky-atc {
+        display: block;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sticky-atc {
+        transition: none;
+      }
+    }
+{% endstylesheet %}
